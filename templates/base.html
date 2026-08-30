@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}注意力管理{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">🎯 注意力管理</div>
+        <div class="nav-links">
+            <a href="{{ url_for('pomodoro.page') }}"
+               class="nav-link {% if request.endpoint and request.endpoint.startswith('pomodoro') %}active{% endif %}">
+                🍅 番茄钟
+            </a>
+            <a href="{{ url_for('video.page') }}"
+               class="nav-link {% if request.endpoint and request.endpoint.startswith('video') and 'favorites' not in request.endpoint %}active{% endif %}">
+                🔍 视频搜索
+            </a>
+            <a href="{{ url_for('video.favorites_page') }}"
+               class="nav-link {% if request.endpoint and 'favorites' in request.endpoint %}active{% endif %}">
+                ⭐ 我的收藏
+            </a>
+            <a href="{{ url_for('monitor.dashboard') }}"
+               class="nav-link {% if request.endpoint and request.endpoint.startswith('monitor') %}active{% endif %}">
+                📊 监测
+            </a>
+        </div>
+    </nav>
+
+    <main class="container">
+        {% block content %}{% endblock %}
+    </main>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

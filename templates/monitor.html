@@ -1,0 +1,656 @@
+{% extends "base.html" %}
+{% block title %}📊 系统监测{% endblock %}
+{% block content %}
+
+<div class="page-header">
+    <h1>📊 系统监测</h1>
+    <p class="subtitle">每 5 秒自动刷新 · 数据生成于 <span id="gen-time">—</span></p>
+</div>
+
+<!-- ===================== SECTION 1: 进程自身 ===================== -->
+<section class="monitor-section section-process">
+    <div class="section-tag section-tag-process">🧠 AttentionManager 进程自身</div>
+
+    <div class="big-stats">
+        <div class="big-stat-card">
+            <div class="big-label">运行时长</div>
+            <div class="big-value" id="p-uptime">—</div>
+            <div class="big-sub">PID <span id="p-pid">—</span> · 启动 <span id="p-create">—</span></div>
+        </div>
+        <div class="big-stat-card">
+            <div class="big-label">内存占用</div>
+            <div class="big-value"><span id="p-mem-rss">—</span> <small>MB RSS</small></div>
+            <div class="big-sub">VMS <span id="p-mem-vms">—</span> MB · 占系统 <span id="p-mem-pct">—</span>%</div>
+            <div class="m-bar"><div class="m-bar-fill" id="p-mem-bar"></div></div>
+        </div>
+        <div class="big-stat-card">
+            <div class="big-label">CPU</div>
+            <div class="big-value"><span id="p-cpu">—</span><small>%</small></div>
+            <div class="big-sub">User <span id="p-cpu-user">—</span>s · Sys <span id="p-cpu-sys">—</span>s</div>
+            <div class="m-bar"><div class="m-bar-fill" id="p-cpu-bar"></div></div>
+        </div>
+    </div>
+
+    <div class="detail-grid">
+        <div class="detail-row"><span>🧵 线程数</span><b id="p-threads">—</b></div>
+        <div class="detail-row"><span>👥 子进程</span><b id="p-children">—</b></div>
+        <div class="detail-row"><span>🔌 网络连接</span><b id="p-conns">—</b></div>
+        <div class="detail-row"><span>📖 IO 读取</span><b><span id="p-io-r">—</span> MB</b></div>
+        <div class="detail-row"><span>✍️ IO 写入</span><b><span id="p-io-w">—</span> MB</b></div>
+        <div class="detail-row"><span>🗄️ DB 文件</span><b><span id="p-db">—</span> KB</b></div>
+        <div class="detail-row"><span>📝 日志文件</span><b><span id="p-log">—</span> KB</b></div>
+    </div>
+</section>
+
+<!-- ===================== SECTION 2: 系统整体 ===================== -->
+<section class="monitor-section section-system">
+    <div class="section-tag section-tag-system">💻 整个电脑</div>
+
+    <div class="big-stats">
+        <div class="big-stat-card">
+            <div class="big-label">CPU 总使用率</div>
+            <div class="big-value"><span id="s-cpu">—</span><small>%</small></div>
+            <div class="m-bar"><div class="m-bar-fill" id="s-cpu-bar"></div></div>
+            <div class="big-sub">
+                <span id="s-cpu-cores">—</span>
+            </div>
+        </div>
+        <div class="big-stat-card">
+            <div class="big-label">内存</div>
+            <div class="big-value">
+                <span id="s-mem-used">—</span><small>/</small><span id="s-mem-total">—</span><small>GB</small>
+            </div>
+            <div class="m-bar"><div class="m-bar-fill" id="s-mem-bar"></div></div>
+            <div class="big-sub">可用 <span id="s-mem-avail">—</span> GB · 占 <span id="s-mem-pct">—</span>%</div>
+        </div>
+        <div class="big-stat-card">
+            <div class="big-label">Swap</div>
+            <div class="big-value">
+                <span id="s-swap-used">—</span><small>/</small><span id="s-swap-total">—</span><small>GB</small>
+            </div>
+            <div class="m-bar"><div class="m-bar-fill" id="s-swap-bar"></div></div>
+        </div>
+    </div>
+
+    <!-- 每核 CPU 小条 -->
+    <div class="per-core-wrap" id="per-core-wrap" style="display:none">
+        <div class="section-head"><h3>CPU 核心使用率</h3></div>
+        <div class="per-core" id="per-core-bars"></div>
+    </div>
+
+    <!-- 磁盘分区 -->
+    <div class="section-head"><h3>磁盘分区</h3></div>
+    <div class="partitions-grid" id="partitions-grid">
+        <div class="loading">—</div>
+    </div>
+
+    <!-- 系统 IO / 网络 -->
+    <div class="sys-io-grid">
+        <div class="sys-io-card">
+            <div class="io-label">💿 磁盘 I/O</div>
+            <div class="io-nums">
+                <span class="io-r">读 <b id="s-disk-r">—</b> MB</span>
+                <span class="io-w">写 <b id="s-disk-w">—</b> MB</span>
+            </div>
+        </div>
+        <div class="sys-io-card">
+            <div class="io-label">🌐 网络累计</div>
+            <div class="io-nums">
+                <span class="io-r">收 <b id="s-net-recv">—</b> MB</span>
+                <span class="io-w">发 <b id="s-net-sent">—</b> MB</span>
+            </div>
+        </div>
+        <div class="sys-io-card">
+            <div class="io-label">⏱️ 系统运行</div>
+            <div class="io-nums"><b id="s-boot">—</b></div>
+        </div>
+    </div>
+</section>
+
+<!-- ===================== SECTION 3: 请求统计 ===================== -->
+<section class="monitor-section section-req">
+    <div class="section-tag section-tag-req">📈 请求统计</div>
+
+    <div class="req-grid">
+        <div class="req-card">
+            <div class="req-num" id="req-total">—</div>
+            <div class="req-label">累计总请求</div>
+        </div>
+        <div class="req-card">
+            <div class="req-num" id="req-today">—</div>
+            <div class="req-label">今日</div>
+        </div>
+        <div class="req-card">
+            <div class="req-num" id="req-5min">—</div>
+            <div class="req-label">最近 5 分钟</div>
+        </div>
+        <div class="req-card">
+            <div class="req-num" id="req-p95">—</div>
+            <div class="req-label">P95 / P99 <span id="req-p99" style="color:#999;font-size:12px">/ —</span></div>
+        </div>
+        <div class="req-card">
+            <div class="req-num" id="req-avg">—</div>
+            <div class="req-label">平均响应 ms</div>
+        </div>
+    </div>
+
+    <!-- 状态码分布 -->
+    <div class="two-col">
+        <div class="panel">
+            <div class="panel-head">状态码分布</div>
+            <div class="status-bar" id="status-bar">
+                <div class="status-2xx" style="width:0%">0</div>
+                <div class="status-3xx" style="width:0%">0</div>
+                <div class="status-4xx" style="width:0%">0</div>
+                <div class="status-5xx" style="width:0%">0</div>
+            </div>
+            <div class="status-legend">
+                <span><i style="background:#10b981"></i>2xx 成功</span>
+                <span><i style="background:#3b82f6"></i>3xx 重定向</span>
+                <span><i style="background:#f59e0b"></i>4xx 客户端</span>
+                <span><i style="background:#ef4444"></i>5xx 服务器</span>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-head">Top 5 热门路径</div>
+            <div class="top-paths" id="top-paths">加载中...</div>
+        </div>
+    </div>
+
+    <!-- 趋势条 -->
+    <div class="panel">
+        <div class="panel-head">最近 15 分钟请求趋势</div>
+        <div class="trend-wrap">
+            <div class="trend-bars" id="trend-bars"></div>
+            <div class="trend-labels" id="trend-labels"></div>
+        </div>
+    </div>
+
+    <!-- 最近请求表 -->
+    <div class="panel">
+        <div class="section-head">
+            <h3>🕓 最近请求日志</h3>
+            <button class="btn btn-ghost" onclick="clearLogs()">🗑️ 清空日志</button>
+        </div>
+        <div class="log-table-wrap">
+            <table class="log-table">
+                <thead>
+                    <tr>
+                        <th>时间</th>
+                        <th>方法</th>
+                        <th>路径</th>
+                        <th>状态</th>
+                        <th>耗时(ms)</th>
+                    </tr>
+                </thead>
+                <tbody id="log-body">
+                    <tr><td colspan="5" class="empty">加载中...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<style>
+/* ===== 三大区 ===== */
+.section-process { border-top: 3px solid #3b82f6; }
+.section-system  { border-top: 3px solid #10b981; }
+.section-req     { border-top: 3px solid #f59e0b; }
+
+.section-tag {
+    display: inline-block;
+    padding: 4px 14px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 18px;
+}
+.section-tag-process { background: #dbeafe; color: #1e40af; }
+.section-tag-system  { background: #dcfce7; color: #166534; }
+.section-tag-req     { background: #fef3c7; color: #92400e; }
+
+/* ===== 大数字卡 ===== */
+.big-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 18px;
+}
+.big-stat-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+.big-label { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+.big-value {
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--primary);
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 6px;
+}
+.big-value small { font-size: 14px; font-weight: 500; color: var(--text-muted); margin-left: 3px; }
+.big-sub { font-size: 12px; color: var(--text-muted); margin-bottom: 10px; }
+.m-bar { height: 6px; background: #eef0f4; border-radius: 3px; overflow: hidden; }
+.m-bar-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #1a2a4a, #3b82f6);
+    transition: width 0.4s ease;
+    border-radius: 3px;
+}
+
+/* ===== 详情键值对 ===== */
+.detail-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 4px 16px;
+    background: #fff;
+    border-radius: 12px;
+    padding: 14px 18px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+.detail-row {
+    display: flex; justify-content: space-between;
+    font-size: 13px; padding: 5px 0;
+    border-bottom: 1px dashed #eef2f7;
+}
+.detail-row span { color: var(--text-muted); }
+.detail-row b { font-variant-numeric: tabular-nums; color: var(--text); font-weight: 600; }
+
+/* ===== 每核 CPU ===== */
+.per-core-wrap { margin-bottom: 14px; }
+.per-core {
+    background: #fff;
+    border-radius: 12px;
+    padding: 14px 18px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 8px 16px;
+}
+.core-bar { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.core-bar .core-name { color: var(--text-muted); min-width: 44px; }
+.core-bar .m-bar { flex: 1; height: 8px; }
+.core-bar .m-bar-fill { background: linear-gradient(90deg, #10b981, #f59e0b); }
+.core-bar .core-val { font-variant-numeric: tabular-nums; min-width: 36px; text-align: right; }
+
+/* ===== 磁盘分区 ===== */
+.partitions-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+}
+.partition-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 16px 18px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+.part-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 10px;
+}
+.part-mount { font-weight: 600; color: var(--primary); }
+.part-fs { font-size: 11px; color: var(--text-muted); }
+.part-bar { margin-bottom: 8px; }
+.part-sizes {
+    display: flex; justify-content: space-between;
+    font-size: 12px; color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+/* ===== 系统 IO ===== */
+.sys-io-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+}
+.sys-io-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 16px 18px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+.io-label { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; }
+.io-nums { display: flex; gap: 16px; font-size: 14px; }
+.io-r b { color: #10b981; font-variant-numeric: tabular-nums; }
+.io-w b { color: #3b82f6; font-variant-numeric: tabular-nums; }
+
+/* ===== 请求 ===== */
+.req-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+}
+.req-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 16px 14px;
+    text-align: center;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    border-top: 3px solid #f59e0b;
+}
+.req-num { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--primary); }
+.req-label { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px; }
+@media (max-width: 720px) { .two-col { grid-template-columns: 1fr; } }
+
+.panel {
+    background: #fff;
+    border-radius: 12px;
+    padding: 16px 18px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    margin-bottom: 16px;
+}
+.panel-head { font-weight: 600; margin-bottom: 12px; font-size: 14px; color: var(--text); }
+
+/* 状态码堆叠条 */
+.status-bar {
+    display: flex; height: 22px; border-radius: 4px; overflow: hidden;
+    margin-bottom: 10px; font-size: 11px; color: #fff; font-weight: 600;
+}
+.status-bar > div {
+    display: flex; align-items: center; justify-content: center;
+    min-width: 30px; transition: width 0.4s;
+}
+.status-bar .status-2xx { background: #10b981; }
+.status-bar .status-3xx { background: #3b82f6; }
+.status-bar .status-4xx { background: #f59e0b; }
+.status-bar .status-5xx { background: #ef4444; }
+.status-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text-muted); }
+.status-legend i {
+    display: inline-block; width: 10px; height: 10px;
+    border-radius: 2px; margin-right: 4px; vertical-align: middle;
+}
+
+/* Top 路径 */
+.top-paths { font-size: 13px; }
+.top-path-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 4px 0;
+}
+.top-path-bar {
+    height: 6px; background: #eef0f4; border-radius: 3px;
+    flex: 1; overflow: hidden;
+}
+.top-path-bar > div {
+    height: 100%;
+    background: linear-gradient(90deg, #f59e0b, #ef4444);
+    border-radius: 3px;
+}
+.top-path-name {
+    font-family: ui-monospace, monospace;
+    max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.top-path-count { font-variant-numeric: tabular-nums; color: var(--text-muted); min-width: 80px; text-align: right; }
+.top-path-avg { font-variant-numeric: tabular-nums; color: var(--primary); min-width: 60px; text-align: right; font-size: 12px; }
+
+/* 趋势 */
+.trend-wrap { display: flex; flex-direction: column; gap: 4px; }
+.trend-bars {
+    display: flex; align-items: flex-end; gap: 3px; height: 80px;
+    padding: 0 4px;
+}
+.trend-bars .bar {
+    flex: 1;
+    background: linear-gradient(to top, #1a2a4a, #3b82f6);
+    border-radius: 3px 3px 0 0;
+    min-height: 3px;
+    transition: height 0.4s;
+    position: relative;
+}
+.trend-bars .bar:hover::after {
+    content: attr(data-count);
+    position: absolute; top: -18px; left: 50%; transform: translateX(-50%);
+    font-size: 11px; background: #1a2a4a; color: #fff; padding: 1px 6px;
+    border-radius: 4px; white-space: nowrap;
+}
+.trend-labels {
+    display: flex; gap: 3px; font-size: 10px; color: var(--text-muted);
+    padding: 0 4px;
+}
+.trend-labels span { flex: 1; text-align: center; }
+
+/* ===== 日志表格 ===== */
+.section-head {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 12px;
+}
+.section-head h3 { font-size: 14px; font-weight: 600; color: var(--text); }
+.log-table-wrap { border-radius: 8px; overflow: hidden; }
+.log-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.log-table th {
+    background: #f8fafc; text-align: left; padding: 8px 12px;
+    font-weight: 600; color: var(--text-muted); border-bottom: 1px solid #e5e7eb;
+}
+.log-table td {
+    padding: 7px 12px; border-bottom: 1px solid #f1f5f9;
+    font-variant-numeric: tabular-nums;
+}
+.log-table tbody tr:hover { background: #f8fafc; }
+.log-table td.empty { text-align: center; color: var(--text-muted); padding: 20px; }
+
+.status-badge {
+    display: inline-block; padding: 1px 7px; border-radius: 9px;
+    font-size: 11px; font-weight: 600;
+}
+.status-2xx { background: #dcfce7; color: #166534; }
+.status-3xx { background: #dbeafe; color: #1e40af; }
+.status-4xx { background: #fef3c7; color: #92400e; }
+.status-5xx { background: #fee2e2; color: #991b1b; }
+.method {
+    display: inline-block; font-family: ui-monospace, monospace;
+    font-size: 11px; padding: 0 5px; border-radius: 3px;
+    background: #eef2ff; color: #3730a3;
+}
+.path-cell {
+    max-width: 280px; overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap; font-family: ui-monospace, monospace;
+}
+
+/* 工具 */
+.hidden { display: none !important; }
+.loading { color: var(--text-muted); text-align: center; padding: 16px; }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ========== 工具 ==========
+function fmtUptime(sec) {
+    if (!sec || sec < 0) return "—";
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    const parts = [];
+    if (h) parts.push(h + "时");
+    if (m) parts.push(m + "分");
+    parts.push(s + "秒");
+    return parts.join("");
+}
+function barColor(pct) { return pct > 80 ? "#ef4444" : pct > 60 ? "#f59e0b" : "#1a2a4a"; }
+function escapeHtml(s) {
+    if (s === null || s === undefined) return "";
+    const div = document.createElement("div");
+    div.textContent = String(s);
+    return div.innerHTML;
+}
+
+// ========== 刷新 ==========
+async function refreshStats() {
+    try {
+        const d = await (await fetch("/monitor/api/stats")).json();
+        document.getElementById("gen-time").textContent = d.generated_at;
+
+        // --- 进程 ---
+        const p = d.process;
+        document.getElementById("p-pid").textContent = p.pid;
+        document.getElementById("p-create").textContent = p.create_time;
+        document.getElementById("p-uptime").textContent = fmtUptime(p.uptime_seconds);
+        document.getElementById("p-cpu").textContent = p.cpu_percent;
+        document.getElementById("p-cpu-user").textContent = p.cpu_user_sec;
+        document.getElementById("p-cpu-sys").textContent = p.cpu_sys_sec;
+        document.getElementById("p-cpu-bar").style.width = Math.min(p.cpu_percent * 2, 100) + "%";
+        document.getElementById("p-cpu-bar").style.background = barColor(p.cpu_percent * 2);
+        document.getElementById("p-mem-rss").textContent = p.memory_rss_mb;
+        document.getElementById("p-mem-vms").textContent = p.memory_vms_mb;
+        document.getElementById("p-mem-pct").textContent = p.memory_percent;
+        document.getElementById("p-mem-bar").style.width = Math.min(p.memory_percent, 100) + "%";
+        document.getElementById("p-mem-bar").style.background = barColor(p.memory_percent);
+        document.getElementById("p-threads").textContent = p.threads;
+        document.getElementById("p-children").textContent = p.children_count;
+        document.getElementById("p-conns").textContent = p.connections_count;
+        document.getElementById("p-io-r").textContent = p.io_read_mb;
+        document.getElementById("p-io-w").textContent = p.io_write_mb;
+        document.getElementById("p-db").textContent = p.db_size_kb;
+        document.getElementById("p-log").textContent = p.log_size_kb;
+
+        // --- 系统 ---
+        const s = d.system;
+        document.getElementById("s-cpu").textContent = s.cpu_percent;
+        document.getElementById("s-cpu-bar").style.width = s.cpu_percent + "%";
+        document.getElementById("s-cpu-bar").style.background = barColor(s.cpu_percent);
+        document.getElementById("s-cpu-cores").textContent =
+            (s.cpu_count_physical || "?") + " 物理核 · " + (s.cpu_count_logical || "?") + " 逻辑核";
+
+        document.getElementById("s-mem-used").textContent = s.memory_used_gb;
+        document.getElementById("s-mem-total").textContent = s.memory_total_gb;
+        document.getElementById("s-mem-avail").textContent = s.memory_available_gb;
+        document.getElementById("s-mem-pct").textContent = s.memory_percent + "%";
+        document.getElementById("s-mem-bar").style.width = s.memory_percent + "%";
+        document.getElementById("s-mem-bar").style.background = barColor(s.memory_percent);
+
+        document.getElementById("s-swap-used").textContent = s.swap_used_gb;
+        document.getElementById("s-swap-total").textContent = s.swap_total_gb;
+        document.getElementById("s-swap-bar").style.width = s.swap_percent + "%";
+
+        document.getElementById("s-disk-r").textContent = s.disk_io_read_mb;
+        document.getElementById("s-disk-w").textContent = s.disk_io_write_mb;
+        document.getElementById("s-net-recv").textContent = s.net_recv_mb;
+        document.getElementById("s-net-sent").textContent = s.net_sent_mb;
+        document.getElementById("s-boot").textContent = fmtUptime(s.uptime_seconds);
+
+        // 每核 CPU
+        if (s.cpu_per_core && s.cpu_per_core.length) {
+            document.getElementById("per-core-wrap").style.display = "";
+            document.getElementById("per-core-bars").innerHTML = s.cpu_per_core.map((v, i) => `
+                <div class="core-bar">
+                    <span class="core-name">核${i}</span>
+                    <div class="m-bar"><div class="m-bar-fill" style="width:${v}%;background:${barColor(v)}"></div></div>
+                    <span class="core-val">${v}%</span>
+                </div>
+            `).join("");
+        }
+
+        // 磁盘分区
+        document.getElementById("partitions-grid").innerHTML = s.partitions.length
+            ? s.partitions.map(pt => `
+                <div class="partition-card">
+                    <div class="part-head">
+                        <span class="part-mount">${escapeHtml(pt.mountpoint)}</span>
+                        <span class="part-fs">${escapeHtml(pt.fstype)}</span>
+                    </div>
+                    <div class="m-bar part-bar">
+                        <div class="m-bar-fill" style="width:${pt.percent}%;background:${barColor(pt.percent)}"></div>
+                    </div>
+                    <div class="part-sizes">
+                        <span>${pt.used_gb} / ${pt.total_gb} GB</span>
+                        <span style="color:#6b7280">${pt.percent}%</span>
+                        <span style="color:#10b981">剩 ${pt.free_gb} GB</span>
+                    </div>
+                </div>
+            `).join("")
+            : '<div class="loading">未检测到分区</div>';
+
+        // --- 请求 ---
+        const r = d.requests;
+        document.getElementById("req-total").textContent = r.total;
+        document.getElementById("req-today").textContent = r.today;
+        document.getElementById("req-5min").textContent = r.last_5min;
+        document.getElementById("req-p95").textContent = r.p95_ms + " ms";
+        document.getElementById("req-p99").textContent = "/ " + r.p99_ms + " ms";
+        document.getElementById("req-avg").textContent = r.avg_ms + " ms";
+
+        // 状态码堆叠条
+        const total = Object.values(r.status_distribution).reduce((a, b) => a + b, 0) || 1;
+        ["2xx","3xx","4xx","5xx"].forEach(cls => {
+            const cnt = r.status_distribution[cls] || 0;
+            const el = document.querySelector(".status-" + cls);
+            if (el) {
+                el.style.width = (cnt / total * 100) + "%";
+                el.textContent = cnt ? cnt : "";
+            }
+        });
+
+        // Top 路径
+        if (r.top_paths.length) {
+            const maxC = r.top_paths[0].count;
+            document.getElementById("top-paths").innerHTML = r.top_paths.map(t => `
+                <div class="top-path-row">
+                    <span class="top-path-count">${t.count} 次</span>
+                    <span class="top-path-bar"><div style="width:${t.count / maxC * 100}%"></div></span>
+                    <span class="top-path-name" title="${escapeHtml(t.path)}">${escapeHtml(t.path)}</span>
+                    <span class="top-path-avg">${t.avg_ms}ms</span>
+                </div>
+            `).join("");
+        } else {
+            document.getElementById("top-paths").innerHTML = '<div class="loading">暂无请求数据</div>';
+        }
+
+        // 趋势条
+        if (r.trend_15min.length) {
+            const maxV = Math.max(...r.trend_15min.map(x => x.count), 1);
+            const bars = document.getElementById("trend-bars");
+            const labels = document.getElementById("trend-labels");
+            bars.innerHTML = r.trend_15min.map(t =>
+                `<div class="bar" style="height:${Math.max(t.count / maxV * 100, 3)}%" data-count="${t.count}"></div>`
+            ).join("");
+            // 每隔几个点才显示 label，避免太挤
+            labels.innerHTML = r.trend_15min.map((t, i, arr) =>
+                `<span>${(i === 0 || i === arr.length - 1 || i % 3 === 0) ? t.minute : ""}</span>`
+            ).join("");
+        }
+    } catch (e) {
+        console.warn("stats refresh:", e);
+    }
+}
+
+async function refreshLogs() {
+    try {
+        const rows = await (await fetch("/monitor/api/requests?limit=30")).json();
+        const tbody = document.getElementById("log-body");
+        if (!rows.length) {
+            tbody.innerHTML = `<tr><td colspan="5" class="empty">暂无请求记录</td></tr>`; return;
+        }
+        tbody.innerHTML = rows.map(r => {
+            const cls = "status-" + Math.floor(r.status_code / 100) + "xx";
+            return `<tr>
+                <td>${escapeHtml(r.created_at || "")}</td>
+                <td><span class="method">${escapeHtml(r.method)}</span></td>
+                <td class="path-cell" title="${escapeHtml(r.path)}">${escapeHtml(r.path)}</td>
+                <td><span class="status-badge ${cls}">${escapeHtml(r.status_code)}</span></td>
+                <td>${r.duration_ms ? r.duration_ms.toFixed(1) : "—"}</td>
+            </tr>`;
+        }).join("");
+    } catch (e) {
+        console.warn("logs refresh:", e);
+    }
+}
+
+async function clearLogs() {
+    if (!confirm("确定清空所有请求日志吗？")) return;
+    await fetch("/monitor/api/requests/clear", { method: "POST" });
+    refreshStats(); refreshLogs();
+}
+
+// 启动
+refreshStats();
+refreshLogs();
+setInterval(refreshStats, 5000);
+setInterval(refreshLogs, 8000);
+</script>
+{% endblock %}

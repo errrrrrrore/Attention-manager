@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}番茄钟 · 注意力管理{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <h1>🍅 番茄钟</h1>
+    <p class="subtitle">专注当下，一次一个番茄</p>
+</section>
+
+<!-- 新建任务 -->
+<div class="card">
+    <h3>添加任务</h3>
+    <form id="add-form" class="form-row">
+        <input type="text" id="task-title" placeholder="任务标题，例如：写周报" required>
+        <input type="number" id="task-minutes" min="1" max="120" value="25" title="分钟">
+        <button type="submit" class="btn btn-primary">＋ 添加</button>
+    </form>
+</div>
+
+<!-- 进行中任务 -->
+<div class="card">
+    <h3>进行中 <span class="badge" id="active-count">0</span></h3>
+    <div id="active-list" class="task-list">
+        <!-- 进行中任务 JS 渲染 -->
+    </div>
+</div>
+
+<!-- 已完成任务 -->
+<div class="card">
+    <h3>已完成 <span class="badge" id="completed-count">0</span></h3>
+    <div id="completed-list" class="task-list">
+        <!-- 已完成任务 JS 渲染 -->
+    </div>
+</div>
+
+<!-- 计时器悬浮面板 -->
+<div id="timer-panel" class="timer-panel hidden">
+    <div class="timer-title" id="timer-title">—</div>
+    <div class="timer-display" id="timer-display">25:00</div>
+    <div class="timer-controls">
+        <button id="btn-toggle" class="btn btn-primary">暂停</button>
+        <button id="btn-finish" class="btn btn-success">完成</button>
+        <button id="btn-cancel" class="btn btn-ghost">放弃</button>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='pomodoro.js') }}"></script>
+{% endblock %}

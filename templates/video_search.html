@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}视频搜索 · 注意力管理{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <h1>🔍 视频搜索</h1>
+    <p class="subtitle">在 B 站快速找到想看的内容</p>
+</section>
+
+<!-- 搜索栏 -->
+<div class="card search-card">
+    <form id="search-form" class="search-bar">
+        <input type="text" id="search-input" placeholder="输入关键词，例如：Python 教程" required>
+        <button type="submit" class="btn btn-primary">搜索</button>
+    </form>
+    <div class="search-platform">
+        <span class="chip chip-bilibili">● Bilibili</span>
+    </div>
+</div>
+
+<!-- 搜索结果 -->
+<div class="results-section">
+    <div id="results-header" class="results-header hidden">
+        <span id="results-count">0</span> 条结果
+    </div>
+    <div id="results-grid" class="video-grid">
+        <!-- 视频卡片 JS 渲染 -->
+    </div>
+    <div id="empty-state" class="empty-state">
+        输入关键词开始搜索吧 🚀
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='video.js') }}"></script>
+{% endblock %}

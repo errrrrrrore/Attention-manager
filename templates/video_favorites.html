@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}我的收藏 · 注意力管理{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <h1>⭐ 我的收藏</h1>
+    <p class="subtitle">按收藏时间倒序排列</p>
+</section>
+
+<div class="card">
+    <div class="fav-header">
+        <span id="fav-count">0</span> 个收藏
+    </div>
+    <div id="fav-grid" class="video-grid">
+        <!-- 收藏卡片 JS 渲染 -->
+    </div>
+    <div id="fav-empty" class="empty-state">
+        还没有收藏任何视频，去 <a href="{{ url_for('video.page') }}">搜索页面</a> 看看吧 ✨
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='video_favorites.js') }}"></script>
+{% endblock %}
