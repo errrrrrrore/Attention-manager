@@ -6,7 +6,7 @@ AttentionManager 打包配置
 """
 a = Analysis(
     ['launcher.py'],          # 入口：桌面启动器（Flask + pywebview）
-    pathex=[],
+    pathex=['F:\\注意力软件\\p1', 'F:\\注意力软件\\p1\\vendor'],
     binaries=[],
     datas=[
         # 静态资源打包进 _internal，运行时由 sys._MEIPASS 定位

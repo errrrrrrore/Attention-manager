@@ -2,6 +2,17 @@
 
 一款个人使用的注意力管理软件，包含 **番茄钟** 与 **B站视频收藏** 两大独立模块，并附带 **系统监测** 面板。基于 Flask + SQLite 构建，数据全程保存在本地，无需数据库服务。
 
+## 📥 直接下载使用（免 Python 环境）
+
+Windows 用户无需安装 Python，直接在 **GitHub Releases** 下载打包好的版本即可运行：
+
+1. 前往 **[Releases](https://github.com/errrrrrrore/Attention-manager/releases)** 页面
+2. 在最新版本（v1.1.0 及以上）的 Assets 中下载 `AttentionManager-v1.1.0-win64.zip`
+3. 解压后双击 `AttentionManager/AttentionManager.exe` 即可打开应用
+
+> - 打包版为免安装的绿色软件（Extract-and-Run），首次启动会在 exe 旁自动生成空的 `data/app.db`。
+> - 支持系统：Windows 10 / 11（64 位）。
+
 ## ✨ 主要功能
 
 - **🍅 番茄钟**
@@ -39,7 +50,7 @@ python app.py
 python launcher.py
 ```
 
-> 打包后的可执行文件直接双击运行，无需 Python 环境。
+> 普通用户请直接使用上方「📥 直接下载使用」提供的打包版 exe，无需 Python 环境；此命令仅供开发调试使用。
 
 ## 📦 打包方法
 
@@ -50,7 +61,23 @@ pip install -r requirements.txt
 pyinstaller app.spec
 ```
 
-产物位于 `dist/AttentionManager/`，双击其中的 `AttentionManager.exe` 即可运行。打包后不会附带数据库，首次启动会在 exe 旁自动生成空的 `data/app.db`。
+产物位于 `dist/AttentionManager/`，其中 `AttentionManager.exe` 双击即可运行。打包后不会附带数据库，首次启动会在 exe 旁自动生成空的 `data/app.db`。
+
+### 发布到 GitHub（发布给他人下载）
+
+```bash
+# 1. 压缩打包产物（不含数据库）
+Compress-Archive -Path "dist\AttentionManager\*" -DestinationPath "dist\AttentionManager-v1.1.0-win64.zip" -Force
+
+# 2. 创建 Git 标签并推送
+git tag v1.1.0
+git push origin v1.1.0
+
+# 3. 在 GitHub 网页端（或 gh CLI）基于该 tag 创建 Release，
+#    并把上面的 zip 作为 Assets 上传（超 2GB 的文件建议改用后端的自动构建）
+```
+
+> 建议在 GitHub Actions 中配置自动构建 + 自动发布 Release，方便每次发版自动生成下载包（本仓库暂未配置，可后续添加）。
 
 ## 🧾 依赖说明
 
