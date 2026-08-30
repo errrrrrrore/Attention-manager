@@ -39,6 +39,7 @@
         <div class="detail-row"><span>✍️ IO 写入</span><b><span id="p-io-w">—</span> MB</b></div>
         <div class="detail-row"><span>🗄️ DB 文件</span><b><span id="p-db">—</span> KB</b></div>
         <div class="detail-row"><span>📝 日志文件</span><b><span id="p-log">—</span> KB</b></div>
+        <div class="detail-row"><span>📁 项目体积</span><b><span id="p-project">—</span> MB</b></div>
     </div>
 </section>
 
@@ -508,6 +509,7 @@ async function refreshStats() {
         document.getElementById("p-io-w").textContent = p.io_write_mb;
         document.getElementById("p-db").textContent = p.db_size_kb;
         document.getElementById("p-log").textContent = p.log_size_kb;
+        document.getElementById("p-project").textContent = p.project_size_mb;
 
         // --- 系统 ---
         const s = d.system;

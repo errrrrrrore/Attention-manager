@@ -93,9 +93,24 @@ def init_db():
 
 def _migrate_utc_to_local(conn):
     """
-    SQLite CURRENT_TIMESTAMP 默认写 UTC (Z 后缀)，东八区用户看到会差 8 小时。
-    datetime(col, 'localtime') 会把 UTC 自动转本地时间；对已经是本地时间的不会变。
+    一次性迁移：把历史 UTC 时间戳转为本地时间。
+    用 __migration_flags 表做幂等标记，避免每次重启都重复转换（会把已正确的本地时间再加8小时变成未来时间）。
     """
+    try:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS __migration_flags (
+                flag TEXT PRIMARY KEY,
+                applied_at TIMESTAMP DEFAULT (datetime('now', 'localtime'))
+            )
+        """)
+        row = conn.execute(
+            "SELECT flag FROM __migration_flags WHERE flag = 'utc_to_local_v1'"
+        ).fetchone()
+        if row:
+            return  # 已经执行过了，跳过
+    except sqlite3.OperationalError:
+        pass
+
     tables_cols = [
         ("pomodoro_tasks", "created_at"),
         ("video_favorites", "favorited_at"),
@@ -107,8 +122,14 @@ def _migrate_utc_to_local(conn):
                 f"UPDATE {tbl} SET {col} = datetime({col}, 'localtime') WHERE {col} IS NOT NULL"
             )
         except sqlite3.OperationalError:
-            # 表可能还没创建
             pass
+
+    try:
+        conn.execute(
+            "INSERT INTO __migration_flags (flag) VALUES ('utc_to_local_v1')"
+        )
+    except sqlite3.OperationalError:
+        pass
 
 
 def _migrate_add_folder_id(conn):

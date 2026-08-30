@@ -55,6 +55,7 @@ _psutil_cache = {
     "sys_net_sent_mb": 0.0,
     "sys_net_recv_mb": 0.0,
     "sys_boot_time": 0.0,
+    "project_size_mb": 0.0,  # 项目文件夹总大小（60秒才刷新一次，较慢）
 }
 _psutil_lock = threading.Lock()
 _proc = psutil.Process(os.getpid())
@@ -68,6 +69,20 @@ def _psutil_collector():
     psutil.cpu_percent(interval=None, percpu=True)
 
     INTERVAL = 2.0
+    project_dir = os.path.join(os.path.dirname(__file__), "..")
+    def _walk_size(root):
+        """递归计算文件夹总字节数（跳过无权限文件）"""
+        total = 0
+        for dirpath, _dirnames, filenames in os.walk(root, onerror=lambda e: None):
+            for fn in filenames:
+                try:
+                    total += os.path.getsize(os.path.join(dirpath, fn))
+                except OSError:
+                    pass
+        return total
+
+    # 项目文件夹大小每 60 秒算一次（30 * 2s），首次循环就算
+    project_size_countdown = 0
     while True:
         try:
             # ---- 全部用 interval=None，非阻塞！两次调用间的采样间隔由最后的 time.sleep 控制 ----
@@ -98,6 +113,17 @@ def _psutil_collector():
             swap = psutil.swap_memory()
             disk_io = psutil.disk_io_counters()
             net_io = psutil.net_io_counters()
+
+            # ---- 项目文件夹大小（较慢，每 60 秒一次）----
+            project_size_mb = None
+            if project_size_countdown <= 0:
+                try:
+                    project_size_mb = round(_walk_size(project_dir) / 1024 / 1024, 1)
+                except Exception:
+                    pass
+                project_size_countdown = 30  # 30 * 2s = 60s
+            else:
+                project_size_countdown -= 1
 
             with _psutil_lock:
                 c = _psutil_cache
@@ -132,6 +158,8 @@ def _psutil_collector():
                 c["sys_net_sent_mb"] = round(net_io.bytes_sent / 1024**2, 1)
                 c["sys_net_recv_mb"] = round(net_io.bytes_recv / 1024**2, 1)
                 c["sys_boot_time"] = psutil.boot_time() or 0
+                if project_size_mb is not None:
+                    c["project_size_mb"] = project_size_mb
 
         except Exception as e:
             # 后台线程不能挂，异常吃掉等下一轮
@@ -271,6 +299,7 @@ def api_stats():
             "io_write_mb": c["proc_io_write_mb"],
             "db_size_kb": _fsize(os.path.join(base_dir, "data", "app.db")),
             "log_size_kb": _fsize(os.path.join(base_dir, "run.log")),
+            "project_size_mb": c["project_size_mb"],
         },
 
         "system": {
