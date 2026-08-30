@@ -19,13 +19,28 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("search-form").addEventListener("submit", onSearch);
     document.getElementById("history-clear").addEventListener("click", clearSearchHistory);
 
-    // 事件委托：收藏按钮的点击统一交给 #results-grid 处理
+    // 事件委托：收藏按钮 → 收藏；卡片其他区域 → 当前页播放
     document.getElementById("results-grid").addEventListener("click", (e) => {
         const btn = e.target.closest(".fav-btn");
         if (btn) {
             console.log("[video.js] 事件委托捕获收藏按钮点击", btn.dataset.id);
             toggleFavorite(btn);
+            return;
         }
+        const card = e.target.closest(".video-card");
+        if (card && card._video) {
+            console.log("[video.js] 点击卡片，打开当前页播放", card._video.video_id);
+            openPlayer(card._video);
+        }
+    });
+
+    // 关闭播放器：× 按钮 / 点击遮罩 / Esc
+    document.getElementById("video-modal-close").addEventListener("click", closePlayer);
+    document.getElementById("video-modal").addEventListener("click", (e) => {
+        if (e.target.closest(".video-modal-overlay")) closePlayer();
+    });
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") closePlayer();
     });
 
     loadSearchHistory();
@@ -215,17 +230,15 @@ function buildCard(v) {
     card.className = "video-card";
     const cover = v.cover_url || "";
     card.innerHTML = `
-        <a class="video-thumb" href="${escape(v.url)}" target="_blank" rel="noopener">
+        <div class="video-thumb">
             ${cover
                 ? `<img src="${escape(cover)}" alt="" onerror="this.style.display='none'">`
                 : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#9ca3af;font-size:32px;">▶</div>`
             }
             ${v.duration ? `<span class="video-duration">${escape(v.duration)}</span>` : ""}
-        </a>
+        </div>
         <div class="video-info">
-            <a class="video-title" href="${escape(v.url)}" target="_blank" rel="noopener">
-                ${escape(v.title)}
-            </a>
+            <div class="video-title">${escape(v.title)}</div>
             <div class="video-meta">
                 <span class="video-platform">${escape(v.platform)}</span>
                 <button class="fav-btn ${v.favorited ? "active" : ""}"
@@ -241,8 +254,49 @@ function buildCard(v) {
             </div>
         </div>
     `;
+    // 仅供事件委托里的卡片点击读取原始数据
+    card._video = v;
     // 事件委托已在 #results-grid 层面统一处理，这里不需要单独绑定
     return card;
+}
+
+// ---- 当前页播放器 ----
+// 构造嵌入播放器地址：video_id 即 BVID
+function buildEmbedUrl(v) {
+    if (v.platform === "bilibili" && v.video_id) {
+        return `https://player.bilibili.com/player.html?bvid=${encodeURIComponent(v.video_id)}&autoplay=1`;
+    }
+    // 预留：YouTube 数据接入后可启用
+    if (v.platform === "youtube" && v.video_id) {
+        return `https://www.youtube.com/embed/${encodeURIComponent(v.video_id)}?autoplay=1`;
+    }
+    return "";
+}
+
+function openPlayer(v) {
+    const embed = buildEmbedUrl(v);
+    if (!embed) {
+        console.warn("[video.js] 暂无该平台的嵌入播放地址:", v);
+        alert("暂不支持该视频的当前页播放");
+        return;
+    }
+    document.getElementById("video-modal-title").textContent = v.title || "";
+    document.getElementById("video-modal-iframe").src = embed;
+    const modal = document.getElementById("video-modal");
+    modal.classList.add("show");
+    modal.setAttribute("aria-hidden", "false");
+    document.body.style.overflow = "hidden"; // 锁定背景滚动
+    console.log("[video.js] 打开播放器:", embed);
+}
+
+function closePlayer() {
+    const modal = document.getElementById("video-modal");
+    if (!modal.classList.contains("show")) return;
+    // 清空 iframe src，停止播放并释放资源
+    document.getElementById("video-modal-iframe").src = "";
+    modal.classList.remove("show");
+    modal.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
 }
 
 // ---- 收藏/取消收藏 ----

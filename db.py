@@ -4,9 +4,17 @@
 """
 import sqlite3
 import os
+import sys
 import datetime
 
-DB_PATH = os.path.join(os.path.dirname(__file__), "data", "app.db")
+def _app_data_dir():
+    """打包后数据库写入 exe 同目录（可写持久化），开发时写入项目目录"""
+    if getattr(sys, "frozen", False):
+        return os.path.dirname(sys.executable)
+    return os.path.dirname(os.path.abspath(__file__))
+
+
+DB_PATH = os.path.join(_app_data_dir(), "data", "app.db")
 
 
 def now_local():

@@ -16,7 +16,18 @@ from flask import Flask, redirect, url_for, Response, request, g
 
 from db import init_db, get_db, now_local
 
-app = Flask(__name__)
+
+def resource_path(rel=""):
+    """打包(PyInstaller)时资源在 sys._MEIPASS，开发时在当前文件目录"""
+    base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+    return os.path.join(base, rel) if rel else base
+
+
+app = Flask(
+    __name__,
+    template_folder=resource_path("templates"),
+    static_folder=resource_path("static"),
+)
 
 # ---- 启动时间 ----
 START_TIME = time.time()

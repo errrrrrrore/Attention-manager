@@ -545,6 +545,7 @@ input[type="number"] {
     transition: transform 0.2s, box-shadow 0.2s;
     display: flex;
     flex-direction: column;
+    cursor: pointer;
 }
 
 .video-card:hover {
@@ -732,3 +733,92 @@ input[type="number"] {
     border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+
+/* ========== 视频播放器弹窗 ========== */
+.video-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.25s ease, visibility 0.25s ease;
+}
+.video-modal.show {
+    opacity: 1;
+    visibility: visible;
+}
+
+.video-modal-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.65);
+}
+
+.video-modal-box {
+    position: relative;
+    z-index: 1;
+    background: #0d1626;
+    border-radius: var(--radius);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+    width: min(80vw, calc(80vh * 16 / 9 * 0.86));
+    max-width: 1180px;
+    overflow: hidden;
+    animation: videoPopIn 0.28s ease;
+}
+@keyframes videoPopIn {
+    from { transform: scale(0.92); opacity: 0; }
+    to   { transform: scale(1);   opacity: 1; }
+}
+
+.video-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--primary);
+    padding: 10px 14px 10px 18px;
+}
+.video-modal-title {
+    color: #fff;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.4;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.video-modal-close {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border: none;
+    background: transparent;
+    color: #fff;
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: background 0.15s, transform 0.15s;
+}
+.video-modal-close:hover {
+    background: rgba(255, 255, 255, 0.2);
+    transform: scale(1.05);
+}
+
+.video-modal-player {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+}
+.video-modal-player iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: none;
+    border-radius: 0 0 8px 8px;
+}

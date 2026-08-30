@@ -8,7 +8,12 @@ import time
 import threading
 
 # 让 vendor 里的依赖可用（包括 pywebview / bilibili_api）
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+def resource_path(rel=""):
+    """打包(PyInstaller)时资源在 sys._MEIPASS，开发时在当前文件目录"""
+    base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+    return os.path.join(base, rel) if rel else base
+
+BASE_DIR = resource_path()
 VENDOR = os.path.join(BASE_DIR, "vendor")
 if os.path.isdir(VENDOR) and VENDOR not in sys.path:
     sys.path.insert(0, VENDOR)
