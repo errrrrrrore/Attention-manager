@@ -12,12 +12,55 @@ let searchState = {
 
 document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("search-form").addEventListener("submit", onSearch);
+    document.getElementById("history-clear").addEventListener("click", clearSearchHistory);
+    loadSearchHistory();
 });
+
+const HISTORY_KEY = "video_search_history";
+const HISTORY_MAX = 10;
+
+function loadSearchHistory() {
+    let list = [];
+    try { list = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); } catch { list = []; }
+    const container = document.getElementById("search-history");
+    const tags = document.getElementById("history-tags");
+    tags.innerHTML = "";
+    if (!list.length) { container.classList.add("hidden"); return; }
+    container.classList.remove("hidden");
+    list.forEach(q => {
+        const span = document.createElement("span");
+        span.className = "history-tag";
+        span.textContent = q;
+        span.addEventListener("click", () => {
+            document.getElementById("search-input").value = q;
+            document.getElementById("search-form").dispatchEvent(new Event("submit"));
+        });
+        tags.appendChild(span);
+    });
+}
+
+function saveSearchHistory(q) {
+    let list = [];
+    try { list = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); } catch { list = []; }
+    // 去重：已存在的移到最前
+    list = list.filter(x => x !== q);
+    list.unshift(q);
+    if (list.length > HISTORY_MAX) list = list.slice(0, HISTORY_MAX);
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+    loadSearchHistory();
+}
+
+function clearSearchHistory() {
+    localStorage.removeItem(HISTORY_KEY);
+    loadSearchHistory();
+}
 
 async function onSearch(e) {
     e.preventDefault();
     const q = document.getElementById("search-input").value.trim();
     if (!q) return;
+
+    saveSearchHistory(q);
 
     // 重置状态
     searchState.keyword = q;
@@ -151,6 +194,30 @@ async function toggleFavorite(btn) {
     const id = btn.dataset.id;
     const active = btn.classList.contains("active");
     if (!active) {
+        // 先拿收藏夹列表
+        let folders = [];
+        try {
+            const res = await fetch("/api/video/folders");
+            const data = await res.json();
+            folders = data.folders || [];
+        } catch { /* 忽略，可能还没有收藏夹 */ }
+
+        let folder_id = null;
+
+        if (folders.length > 0) {
+            // 弹简单选择框
+            const options = ["未分类（直接收藏）"].concat(
+                folders.map(f => `${f.name} (${f.count})`)
+            );
+            const msg = options.map((o, i) => `${i}. ${o}`).join("\n")
+                + "\n\n输入数字选择收藏夹，直接回车=未分类";
+            const raw = prompt(msg, "0");
+            const idx = raw === null ? 0 : (parseInt(raw, 10) || 0);
+            if (idx > 0 && idx <= folders.length) {
+                folder_id = folders[idx - 1].id;
+            }
+        }
+
         await fetch("/api/video/favorites", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -161,6 +228,7 @@ async function toggleFavorite(btn) {
                 duration: btn.dataset.duration,
                 platform: btn.dataset.platform,
                 url: btn.dataset.url,
+                folder_id: folder_id,
             }),
         });
         btn.classList.add("active");

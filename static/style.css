@@ -83,6 +83,205 @@ a:hover { text-decoration: underline; }
     margin: 32px auto;
     padding: 0 24px 120px;
 }
+/* 收藏页用更宽的容器（左侧栏 + 主区） */
+.page-header ~ .fav-layout,
+.fav-layout {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0 24px 120px;
+}
+
+/* ========== 收藏页布局 ========== */
+.fav-layout {
+    display: flex;
+    gap: 24px;
+    align-items: flex-start;
+}
+
+.fav-sidebar {
+    width: 240px;
+    flex-shrink: 0;
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 16px 0;
+    position: sticky;
+    top: 80px;
+    max-height: calc(100vh - 110px);
+    overflow-y: auto;
+}
+
+.fav-sidebar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 16px 12px;
+    font-size: 13px;
+    color: var(--text-muted);
+    font-weight: 600;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 8px;
+}
+
+.btn-folder-new {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--accent);
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    transition: all 0.15s;
+}
+.btn-folder-new:hover {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+}
+
+.folder-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.folder-sep {
+    padding: 12px 16px 6px;
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.folder-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--text);
+    transition: background 0.12s;
+    border-left: 3px solid transparent;
+    position: relative;
+}
+.folder-item:hover { background: var(--bg); }
+.folder-item.active {
+    background: var(--bg);
+    border-left-color: var(--primary);
+    color: var(--primary);
+    font-weight: 500;
+}
+
+.folder-icon { flex-shrink: 0; }
+.folder-name {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.folder-count {
+    font-size: 12px;
+    color: var(--text-muted);
+    background: var(--bg);
+    padding: 1px 8px;
+    border-radius: 10px;
+    flex-shrink: 0;
+}
+.folder-item.active .folder-count { background: #e5e9f2; color: var(--primary); }
+
+.folder-actions {
+    display: none;
+    gap: 2px;
+    flex-shrink: 0;
+}
+.folder-item:hover .folder-actions { display: flex; }
+
+.folder-btn {
+    background: none;
+    border: none;
+    padding: 2px 4px;
+    font-size: 11px;
+    color: var(--text-muted);
+    cursor: pointer;
+    border-radius: 3px;
+    line-height: 1;
+}
+.folder-btn:hover { background: #e5e7eb; }
+.folder-btn-del:hover { color: var(--danger); background: #fee2e2; }
+
+.fav-main {
+    flex: 1;
+    min-width: 0;
+}
+
+/* 收藏页 toolbar */
+.fav-main .card.fav-toolbar {
+    padding: 14px 18px;
+    margin-bottom: 20px;
+}
+.fav-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+.fav-toolbar-left {
+    color: var(--text-muted);
+    font-size: 13px;
+}
+.fav-toolbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* 夹内搜索输入框 */
+.fav-search-input {
+    width: 180px;
+    min-width: 140px;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 13px;
+    background: #fafbfc;
+    color: var(--text);
+    font-family: inherit;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+.fav-search-input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(59,130,246,0.15);
+}
+
+/* 视频卡片内：平台名 + 移动下拉 */
+.video-meta-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+}
+.folder-move-select {
+    padding: 2px 6px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: 12px;
+    background: #fafbfc;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-family: inherit;
+    max-width: 120px;
+}
+.folder-move-select:focus { outline: none; border-color: var(--accent); }
 
 .page-header {
     margin-bottom: 24px;
@@ -430,6 +629,82 @@ input[type="number"] {
     color: var(--text-muted);
     font-size: 13px;
     margin-bottom: 14px;
+}
+
+.fav-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.fav-toolbar-left { display: flex; align-items: center; gap: 12px; }
+.fav-toolbar-right { display: flex; align-items: center; gap: 6px; }
+.fav-toolbar-label {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+.fav-sort-select {
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 13px;
+    background: #fafbfc;
+    color: var(--text);
+    cursor: pointer;
+    font-family: inherit;
+}
+.fav-sort-select:focus {
+    outline: none;
+    border-color: var(--accent);
+}
+
+/* ========== 搜索历史 ========== */
+.search-history {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+}
+.history-label {
+    font-size: 13px;
+    color: var(--text-muted);
+    flex-shrink: 0;
+}
+.history-tags {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    flex: 1;
+}
+.history-tag {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 4px 12px;
+    border-radius: 14px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+}
+.history-tag:hover {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+}
+.btn-clear-history {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 12px;
+    cursor: pointer;
+    padding: 2px 8px;
+    flex-shrink: 0;
+}
+.btn-clear-history:hover {
+    color: var(--danger);
 }
 
 /* ========== 空状态 ========== */

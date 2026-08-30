@@ -13,6 +13,14 @@
         <input type="text" id="search-input" placeholder="输入关键词，例如：Python 教程" required>
         <button type="submit" class="btn btn-primary">搜索</button>
     </form>
+
+    <!-- 搜索历史 -->
+    <div id="search-history" class="search-history hidden">
+        <span class="history-label">最近搜索：</span>
+        <div id="history-tags" class="history-tags"></div>
+        <button id="history-clear" class="btn-clear-history">清空</button>
+    </div>
+
     <div class="search-platform">
         <span class="chip chip-bilibili">● Bilibili</span>
     </div>

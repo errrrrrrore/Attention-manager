@@ -50,7 +50,17 @@ def init_db():
             duration TEXT,
             platform TEXT NOT NULL DEFAULT 'bilibili',
             url TEXT,
+            folder_id INTEGER DEFAULT NULL,
             favorited_at TIMESTAMP DEFAULT (datetime('now', 'localtime'))
+        )
+    """)
+
+    # 新增：收藏夹表（用户自定义分类）
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS video_folders (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT (datetime('now', 'localtime'))
         )
     """)
 
@@ -74,6 +84,9 @@ def init_db():
     # 把历史 UTC 数据一次性修正为本地时间
     _migrate_utc_to_local(conn)
 
+    # 幂等 schema 迁移（老数据库升级）
+    _migrate_add_folder_id(conn)
+
     conn.commit()
     conn.close()
 
@@ -96,3 +109,13 @@ def _migrate_utc_to_local(conn):
         except sqlite3.OperationalError:
             # 表可能还没创建
             pass
+
+
+def _migrate_add_folder_id(conn):
+    """给 video_favorites 老数据库补 folder_id 列"""
+    try:
+        cols = [row[1] for row in conn.execute("PRAGMA table_info(video_favorites)").fetchall()]
+        if "folder_id" not in cols:
+            conn.execute("ALTER TABLE video_favorites ADD COLUMN folder_id INTEGER DEFAULT NULL")
+    except sqlite3.OperationalError:
+        pass

@@ -4,18 +4,45 @@
 {% block content %}
 <section class="page-header">
     <h1>⭐ 我的收藏</h1>
-    <p class="subtitle">按收藏时间倒序排列</p>
+    <p class="subtitle">左侧选择收藏夹，右侧管理视频</p>
 </section>
 
-<div class="card">
-    <div class="fav-header">
-        <span id="fav-count">0</span> 个收藏
-    </div>
-    <div id="fav-grid" class="video-grid">
-        <!-- 收藏卡片 JS 渲染 -->
-    </div>
-    <div id="fav-empty" class="empty-state">
-        还没有收藏任何视频，去 <a href="{{ url_for('video.page') }}">搜索页面</a> 看看吧 ✨
+<div class="fav-layout">
+    <!-- ========= 左侧栏：收藏夹列表 ========= -->
+    <aside class="fav-sidebar">
+        <div class="fav-sidebar-header">
+            <span>收藏夹</span>
+            <button id="folder-new-btn" class="btn-folder-new" title="新建收藏夹">＋</button>
+        </div>
+        <ul id="folder-list" class="folder-list">
+            <!-- JS 渲染 -->
+        </ul>
+    </aside>
+
+    <!-- ========= 右侧主区 ========= -->
+    <div class="fav-main">
+        <div class="card fav-toolbar">
+            <div class="fav-toolbar-left">
+                <span id="fav-count">0</span> 个视频
+            </div>
+            <div class="fav-toolbar-right">
+                <input type="text" id="fav-keyword" class="fav-search-input"
+                       placeholder="在当前夹内搜索标题...">
+                <select id="fav-sort" class="fav-sort-select">
+                    <option value="recent">最近收藏</option>
+                    <option value="oldest">最早收藏</option>
+                    <option value="title-az">标题 A → Z</option>
+                    <option value="title-za">标题 Z → A</option>
+                    <option value="duration-short">时长短 → 长</option>
+                    <option value="duration-long">时长长 → 短</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="fav-grid" class="video-grid"></div>
+        <div id="fav-empty" class="empty-state">
+            还没有收藏任何视频，去 <a href="{{ url_for('video.page') }}">搜索页面</a> 看看吧 ✨
+        </div>
     </div>
 </div>
 {% endblock %}
